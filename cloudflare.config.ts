@@ -15,6 +15,7 @@ export default defineConfig({
     ],
     env: {
       EMDASH_SITE_URL: bindings.text("https://baruch-cerna.dev"),
+      TURNSTILE_HOSTNAMES: bindings.text("baruch-cerna.dev"),
       DB: bindings.d1({
         name: "baruch-portfolio-db",
       }),

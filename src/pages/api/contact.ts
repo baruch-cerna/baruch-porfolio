@@ -7,6 +7,7 @@ interface ContactPayload {
   idea?: unknown;
   locale?: unknown;
   website?: unknown;
+  "cf-turnstile-response"?: unknown;
 }
 
 const MESSAGES = {
@@ -15,6 +16,7 @@ const MESSAGES = {
     nameError: "Escribe tu nombre (entre 2 y 120 caracteres).",
     contactError: "Indica un correo o medio de contacto válido (ej. tu@correo.com o @usuario).",
     ideaError: "Cuéntame un poco más sobre tu idea (mínimo 10 caracteres).",
+    turnstileError: "No se pudo validar la verificación de seguridad. Recarga e intenta de nuevo.",
     serverError: "No se pudo guardar tu mensaje en este momento. Intenta de nuevo o escríbeme por LinkedIn.",
     dbUnavailable: "El servicio de contacto no está disponible en este momento.",
   },
@@ -23,6 +25,7 @@ const MESSAGES = {
     nameError: "Please enter your name (between 2 and 120 characters).",
     contactError: "Please provide a valid email or contact handle (e.g. you@email.com or @handle).",
     ideaError: "Please share a bit more about your idea (at least 10 characters).",
+    turnstileError: "Security verification failed. Please refresh and try again.",
     serverError: "Could not save your message right now. Please try again or reach out on LinkedIn.",
     dbUnavailable: "The contact service is temporarily unavailable.",
   },
@@ -231,6 +234,78 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
   }
 
+  const runtimeEnv = env as unknown as {
+    DB?: D1Database;
+    EMAIL?: SendEmail;
+    TURNSTILE_SECRET?: string;
+    TURNSTILE_HOSTNAMES?: string;
+  };
+
+  // Canonical Cloudflare Turnstile Siteverify (fail closed before touching D1 or EMAIL).
+  const expectedAction = "contact";
+  const expectedHostnames = new Set(
+    (runtimeEnv?.TURNSTILE_HOSTNAMES ?? "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean),
+  );
+  const turnstileToken = body["cf-turnstile-response"];
+  if (
+    typeof turnstileToken !== "string" ||
+    turnstileToken.length === 0 ||
+    turnstileToken.length > 2048 ||
+    !runtimeEnv?.TURNSTILE_SECRET ||
+    expectedHostnames.size === 0
+  ) {
+    return new Response(JSON.stringify({ ok: false, error: msg.turnstileError }), {
+      status: 403,
+      headers,
+    });
+  }
+
+  try {
+    const formParams = new URLSearchParams({
+      secret: runtimeEnv.TURNSTILE_SECRET,
+      response: turnstileToken,
+    });
+    const clientIp = request.headers.get("cf-connecting-ip");
+    if (clientIp) {
+      formParams.set("remoteip", clientIp);
+    }
+
+    const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      signal: AbortSignal.timeout(10_000),
+      body: formParams,
+    });
+    if (!verifyRes.ok) {
+      throw new Error(`siteverify HTTP ${verifyRes.status}`);
+    }
+    const verifyJson = (await verifyRes.json()) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+    };
+    if (
+      verifyJson.success !== true ||
+      verifyJson.action !== expectedAction ||
+      typeof verifyJson.hostname !== "string" ||
+      !expectedHostnames.has(verifyJson.hostname)
+    ) {
+      return new Response(JSON.stringify({ ok: false, error: msg.turnstileError }), {
+        status: 403,
+        headers,
+      });
+    }
+  } catch (err) {
+    console.error("[contact] Turnstile siteverify failed:", err);
+    return new Response(JSON.stringify({ ok: false, error: msg.turnstileError }), {
+      status: 403,
+      headers,
+    });
+  }
+
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const contact = typeof body.contact === "string" ? body.contact.trim() : "";
   const idea = typeof body.idea === "string" ? body.idea.trim() : "";
@@ -254,7 +329,6 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const runtimeEnv = env as unknown as { DB?: D1Database; EMAIL?: SendEmail };
   if (!runtimeEnv?.DB) {
     return new Response(JSON.stringify({ ok: false, error: msg.dbUnavailable }), {
       status: 503,
