@@ -54,27 +54,48 @@ const alternates = [
             const formattedDate = formatPostDate(post.publishedAt, locale);
             return (
               <article class="group py-10">
-                <a href={`${blogBase}/${post.slug}`} class="block space-y-3 focus:outline-none">
-                  {formattedDate && (
-                    <time
-                      datetime={post.publishedAt?.toISOString()}
-                      class="block text-xs font-medium text-gray-400 tabular-nums tracking-wide"
-                    >
-                      {formattedDate}
-                    </time>
+                <a
+                  href={`${blogBase}/${post.slug}`}
+                  class:list={[
+                    "focus:outline-none",
+                    post.image
+                      ? "grid sm:grid-cols-[240px_1fr] gap-6 sm:gap-8 items-start"
+                      : "block space-y-3",
+                  ]}
+                >
+                  {post.image && (
+                    <div class="overflow-hidden rounded-lg border border-white/10 bg-white/[0.02] aspect-[16/9]">
+                      <img
+                        src={post.image}
+                        alt={post.imageAlt}
+                        loading="lazy"
+                        decoding="async"
+                        class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      />
+                    </div>
                   )}
-                  <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-gray-200 transition-colors">
-                    {post.title}
-                  </h2>
-                  {post.excerpt && (
-                    <p class="text-gray-300 text-base leading-relaxed max-w-[65ch]">
-                      {post.excerpt}
-                    </p>
-                  )}
-                  <span class="inline-flex items-center gap-2 pt-2 text-sm font-medium text-white group-hover:translate-x-1 transition-transform duration-200">
-                    <span>{t("blog.read_more")}</span>
-                    <i class="fas fa-arrow-right text-xs text-gray-400" aria-hidden="true" />
-                  </span>
+                  <div class="space-y-3 min-w-0">
+                    {formattedDate && (
+                      <time
+                        datetime={post.publishedAt?.toISOString()}
+                        class="block text-xs font-medium text-gray-400 tabular-nums tracking-wide"
+                      >
+                        {formattedDate}
+                      </time>
+                    )}
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-gray-200 transition-colors">
+                      {post.title}
+                    </h2>
+                    {post.excerpt && (
+                      <p class="text-gray-300 text-base leading-relaxed max-w-[65ch]">
+                        {post.excerpt}
+                      </p>
+                    )}
+                    <span class="inline-flex items-center gap-2 pt-2 text-sm font-medium text-white group-hover:translate-x-1 transition-transform duration-200">
+                      <span>{t("blog.read_more")}</span>
+                      <i class="fas fa-arrow-right text-xs text-gray-400" aria-hidden="true" />
+                    </span>
+                  </div>
                 </a>
               </article>
             );
