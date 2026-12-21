@@ -1,0 +1,165 @@
+---
+import type { Lang } from "../../i18n/ui";
+import Layout from "../../layouts/Layout.astro";
+import Footer from "../Footer.astro";
+import Navbar from "../Navbar.astro";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const isEs = locale === "es";
+
+const pageTitle = isEs
+  ? "Aviso de Privacidad — Baruch Cerna"
+  : "Privacy Notice — Baruch Cerna";
+const pageDescription = isEs
+  ? "Cómo se tratan y protegen los datos enviados a través del formulario de contacto en baruch-cerna.dev."
+  : "How personal data submitted through the contact form on baruch-cerna.dev is handled and protected.";
+const homeHref = isEs ? "/" : "/en";
+const alternates = [
+  { hreflang: "es", href: new URL("/privacidad", Astro.site ?? Astro.url.origin).href },
+  { hreflang: "en", href: new URL("/en/privacy", Astro.site ?? Astro.url.origin).href },
+  { hreflang: "x-default", href: new URL("/privacidad", Astro.site ?? Astro.url.origin).href },
+];
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  ogType="website"
+  alternates={alternates}
+>
+  <Navbar langSwitchUrls={{ es: "/privacidad", en: "/en/privacy" }} />
+
+  <main class="min-h-screen pt-32 pb-24 px-4 bg-[#050505]">
+    <article class="max-w-3xl mx-auto px-2 sm:px-6">
+      <a
+        href={homeHref}
+        class="inline-flex items-center gap-2 text-sm font-medium text-gray-400 hover:text-white transition-colors mb-10"
+      >
+        <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i>
+        <span>{isEs ? "Volver al inicio" : "Back to home"}</span>
+      </a>
+
+      <header class="mb-12 pb-8 border-b border-white/10">
+        <h1
+          class="text-3xl sm:text-5xl font-bold text-white tracking-[-0.03em] leading-[1.1] mb-4"
+          style="text-wrap: balance;"
+        >
+          {isEs ? "Aviso de Privacidad" : "Privacy Notice"}
+        </h1>
+        <p class="text-sm text-gray-400 tabular-nums">
+          {isEs ? "Última actualización: diciembre de 2026" : "Last updated: December 2026"}
+        </p>
+      </header>
+
+      {isEs ? (
+        <div class="space-y-9 text-gray-300 text-base leading-[1.75] max-w-[65ch]">
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">1. Responsable</h2>
+            <p>
+              <strong class="text-white font-semibold">Baruch Cerna</strong>, desde Ciudad de México, México, es responsable del tratamiento de los datos personales que decidas compartir voluntariamente en este sitio (<span class="text-gray-200">baruch-cerna.dev</span>).
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">2. Datos que se recaban</h2>
+            <p>
+              Únicamente recabo los datos que escribes de forma voluntaria en el formulario de contacto: tu <strong class="text-white font-semibold">nombre</strong>, el <strong class="text-white font-semibold">medio de contacto</strong> (correo electrónico o usuario) y la <strong class="text-white font-semibold">idea o mensaje</strong> que compartes. No se solicitan datos sensibles.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">3. Finalidad</h2>
+            <p>
+              La información se utiliza exclusivamente para responder tu mensaje y dar seguimiento a posibles proyectos, consultorías o colaboraciones. No vendo, alquilo ni comparto tus datos con terceros con fines comerciales o publicitarios.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">4. Almacenamiento y seguridad</h2>
+            <p>
+              Los mensajes enviados se almacenan de forma privada en la infraestructura de Cloudflare (D1) con medidas técnicas estándar de seguridad. Solo se conservan durante el tiempo necesario para atender tu consulta.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">5. Cookies y rastreo</h2>
+            <p>
+              La parte pública de este portafolio no utiliza cookies de rastreo, perfiles publicitarios ni píxeles de terceros.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">6. Derechos ARCO</h2>
+            <p>
+              Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) en México, puedes solicitar el acceso, rectificación, cancelación u oposición (derechos ARCO) respecto a tus datos enviando un mensaje mediante el{" "}
+              <a href="/#contact" class="text-white underline underline-offset-4 decoration-white/35 hover:decoration-white">
+                formulario de contacto
+              </a>{" "}
+              o a través de{" "}
+              <a href="https://www.linkedin.com/in/alan-baruch/" target="_blank" rel="noopener noreferrer" class="text-white underline underline-offset-4 decoration-white/35 hover:decoration-white">
+                LinkedIn
+              </a>.
+            </p>
+          </section>
+        </div>
+      ) : (
+        <div class="space-y-9 text-gray-300 text-base leading-[1.75] max-w-[65ch]">
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">1. Data Controller</h2>
+            <p>
+              <strong class="text-white font-semibold">Baruch Cerna</strong>, based in Mexico City, Mexico, is responsible for handling any personal information you voluntarily submit on this site (<span class="text-gray-200">baruch-cerna.dev</span>).
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">2. Data Collected</h2>
+            <p>
+              I only collect the details you voluntarily enter in the contact form: your <strong class="text-white font-semibold">name</strong>, your <strong class="text-white font-semibold">contact method</strong> (email address or handle), and the <strong class="text-white font-semibold">project idea or message</strong> you choose to share. No sensitive personal data is requested.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">3. Purpose</h2>
+            <p>
+              Your details are used solely to reply to your inquiry and discuss potential projects or collaborations. I never sell, rent, or share your information with third parties for marketing or advertising.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">4. Storage &amp; Security</h2>
+            <p>
+              Submitted messages are stored privately on Cloudflare infrastructure (D1) using standard security safeguards and retained only as long as needed to follow up on your inquiry.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">5. Cookies &amp; Tracking</h2>
+            <p>
+              Public pages on this portfolio do not set tracking cookies, advertising profiles, or third-party marketing pixels.
+            </p>
+          </section>
+
+          <section class="space-y-2.5">
+            <h2 class="text-xl font-semibold text-white tracking-tight">6. Your Rights</h2>
+            <p>
+              Under Mexico's Federal Law on Protection of Personal Data Held by Private Parties (LFPDPPP), you may request access, correction, deletion, or objection (ARCO rights) regarding your data by reaching out through the{" "}
+              <a href="/en/#contact" class="text-white underline underline-offset-4 decoration-white/35 hover:decoration-white">
+                contact form
+              </a>{" "}
+              or on{" "}
+              <a href="https://www.linkedin.com/in/alan-baruch/" target="_blank" rel="noopener noreferrer" class="text-white underline underline-offset-4 decoration-white/35 hover:decoration-white">
+                LinkedIn
+              </a>.
+            </p>
+          </section>
+        </div>
+      )}
+    </article>
+  </main>
+
+  <Footer hideForm />
+</Layout>

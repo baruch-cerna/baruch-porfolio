@@ -1,0 +1,33 @@
+---
+import MiniContactForm from "../../../components/MiniContactForm";
+import Footer from "../../../components/Footer.astro";
+import Navbar from "../../../components/Navbar.astro";
+import Layout from "../../../layouts/Layout.astro";
+---
+
+<Layout
+  title="Contact — Baruch Cerna"
+  description="Share a quick note about your project idea and how to reach you."
+  ogType="website"
+  alternates={[
+    { hreflang: "es", href: new URL("/contact", Astro.site ?? Astro.url.origin).href },
+    { hreflang: "en", href: new URL("/en/contact", Astro.site ?? Astro.url.origin).href },
+    { hreflang: "x-default", href: new URL("/contact", Astro.site ?? Astro.url.origin).href },
+  ]}
+>
+  <Navbar langSwitchUrls={{ es: "/contact", en: "/en/contact" }} />
+  <main class="min-h-screen pt-32 pb-20 px-4 bg-[#050505]">
+    <div class="max-w-2xl mx-auto px-2 sm:px-6">
+      <header class="mb-10">
+        <h1 class="text-4xl sm:text-5xl font-bold text-white tracking-[-0.03em] mb-4">
+          Contact
+        </h1>
+        <p class="text-lg text-gray-300 leading-relaxed max-w-[55ch]">
+          Share a quick note about your project idea and how to reach you. I reply directly.
+        </p>
+      </header>
+      <MiniContactForm client:load locale="en" />
+    </div>
+  </main>
+  <Footer hideForm />
+</Layout>

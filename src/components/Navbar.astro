@@ -1,10 +1,27 @@
 ---
-import { languages } from "../i18n/ui";
+import { languages, type Lang } from "../i18n/ui";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
 
+interface Props {
+  langSwitchUrls?: Partial<Record<Lang, string>>;
+}
+
+const { langSwitchUrls } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
+
+const pathname = Astro.url.pathname;
+const isBlogRoute = pathname.startsWith("/blog") || pathname.startsWith("/en/blog");
+const homeHref = lang === "es" ? "/" : "/en";
+const homePrefix = lang === "es" ? "/" : "/en/";
+const blogHref = lang === "es" ? "/blog" : "/en/blog";
+
+const getLangHref = (target: Lang) => {
+  if (langSwitchUrls?.[target]) return langSwitchUrls[target]!;
+  if (isBlogRoute) return target === "es" ? "/blog" : "/en/blog";
+  return target === "es" ? "/" : "/en";
+};
 ---
 
 <nav
@@ -15,7 +32,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
     <div class="flex items-center justify-between h-full">
       <!-- Zone 1: Brand Title -->
       <a
-        href={`/${lang === "es" ? "" : lang}`}
+        href={homeHref}
         class="text-lg font-bold tracking-tight text-white hover:text-gray-200 transition-colors whitespace-nowrap"
       >
         Baruch Cerna<span class="text-gray-400 font-normal">.dev</span>
@@ -26,7 +43,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
         {
           ["logic", "stack", "projects"].map((key) => (
             <a
-              href={`#${key}`}
+              href={`${homePrefix}#${key}`}
               class="desktop-link relative h-full flex items-center hover:text-white transition-colors whitespace-nowrap group"
               data-target={key}
             >
@@ -37,6 +54,16 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
             </a>
           ))
         }
+        <a
+          href={blogHref}
+          class={`desktop-link relative h-full flex items-center hover:text-white transition-colors whitespace-nowrap group ${
+            isBlogRoute ? "active text-white" : ""
+          }`}
+          aria-current={isBlogRoute ? "page" : undefined}
+        >
+          <span>{t("nav.link_blog")}</span>
+          <span class="border-bottom absolute bottom-0 left-0 w-full h-[2px] bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+        </a>
       </div>
 
       <!-- Zone 3: Language Switcher & Action -->
@@ -54,7 +81,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
                     ? "bg-white text-black font-semibold shadow-sm"
                     : "text-gray-300 hover:text-white hover:bg-white/5"
                 }`}
-                href={`/${l}`}
+                href={getLangHref(l)}
               >
                 {languages[l]}
               </a>
@@ -63,7 +90,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
         </div>
 
         <a
-          href="#contact"
+          href={`${homePrefix}#contact`}
           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-white text-black rounded-lg hover:bg-gray-200 transition-colors whitespace-nowrap"
         >
           <span>{t("footer.button_contact")}</span>
@@ -123,7 +150,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
       {
         ["logic", "stack", "projects"].map((key, index) => (
           <a
-            href={`#${key}`}
+            href={`${homePrefix}#${key}`}
             class="block w-full py-4 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-all mobile-link translate-y-4"
             style={`--delay: ${index * 80}ms`}
           >
@@ -133,6 +160,18 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
           </a>
         ))
       }
+      <a
+        href={blogHref}
+        class={`block w-full py-4 hover:text-white hover:bg-white/5 rounded-lg transition-all mobile-link translate-y-4 ${
+          isBlogRoute ? "active text-white" : "text-gray-300"
+        }`}
+        style="--delay: 240ms"
+        aria-current={isBlogRoute ? "page" : undefined}
+      >
+        <span class="relative inline-block transition-transform duration-200">
+          {t("nav.link_blog")}
+        </span>
+      </a>
       <div
         class="flex w-full pt-6 items-center justify-center gap-2 text-sm font-medium text-gray-300 transition-all mobile-link translate-y-4"
       >
@@ -145,7 +184,7 @@ const languageNames = Object.keys(languages) as Array<keyof typeof languages>;
                     ? "bg-white text-black font-semibold shadow-sm"
                     : "hover:text-white hover:bg-white/10"
                 }`}
-                href={`/${l}`}
+                href={getLangHref(l)}
               >
                 {languages[l]}
               </a>

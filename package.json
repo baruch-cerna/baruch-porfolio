@@ -1,25 +1,28 @@
 {
-  "name": "out-out",
+  "name": "baruch-portfolio",
   "type": "module",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "emdash": {
+    "seed": "seed/seed.json"
+  },
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --port 3000",
     "start": "astro dev --host 0.0.0.0 --port 3000",
-    "build": "astro check && astro build",
+    "build": "astro build",
+    "typecheck": "astro check",
     "preview": "astro preview --host 0.0.0.0 --port 3000",
+    "deploy": "astro build && cf deploy --prebuilt",
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.5",
-    "@astrojs/db": "^0.18.3",
-    "@astrojs/react": "^4.4.2",
-    "@astrojs/sitemap": "^3.6.0",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/sitemap": "^3.7.8",
+    "@emdash-cms/cloudflare": "^1.8.0",
     "@tailwindcss/vite": "^4.1.17",
-    "@types/react": "^19.0.8",
-    "@types/react-dom": "^19.0.3",
-    "astro": "^5.16.0",
-    "astro-compressor": "^1.0.0",
+    "astro": "^7.5.2",
     "c2.js": "^1.0.9",
+    "emdash": "^1.8.0",
     "gsap": "^3.13.0",
     "lenis": "^1.1.21",
     "motion": "^12.0.3",
@@ -31,7 +34,14 @@
     "typescript": "^5.5.3"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^22.1.0",
-    "@types/p5": "^1.7.6"
+    "@types/p5": "^1.7.6",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "cf": "^1.2.0",
+    "lightningcss": "^1.33.0",
+    "wrangler": "^4.176.0"
   }
 }

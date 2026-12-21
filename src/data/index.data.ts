@@ -25,15 +25,15 @@ export const tools = [
   },
 ];
 
-import PortfolioImage from "../../public/media/viz.svg";
-import MaisonImage from "../../public/media/173x57white.webp";
+const PortfolioImage = "/media/viz.svg";
+const AdjudikImage = "/media/adjudik-logo.svg";
 
 export const projects = [
   {
-    title: "Maison Maya",
-    body: "Sitio web oficial de Maison Maya, firma especializada en remates bancarios en México. Desarrollé la plataforma desde cero con Astro para maximizar la velocidad y el rendimiento, integrando un sistema de gestión de contenidos (CMS) para agilizar la administración de propiedades.",
-    href: "https://maison.mx",
-    image: MaisonImage,
+    title: "Adjudik",
+    body: "Sitio web oficial de Adjudik (antes Maison Maya), plataforma de inteligencia legal e inmobiliaria en México. Desarrollé la plataforma desde cero con Astro para maximizar velocidad y rendimiento, integrando un CMS a medida para gestionar oportunidades inmobiliarias.",
+    href: "https://adjudik.mx",
+    image: AdjudikImage,
     technologies: [
       "Astro",
       "HTML",
@@ -45,9 +45,9 @@ export const projects = [
   },
   {
     title: "ZÖKU",
-    body: "Plataforma y catálogo digital de remates bancarios en México para Maison Maya. Co-desarrollado junto a Oswaldo, abarcando desde el panel administrativo hasta la página de aterrizaje y el buscador interactivo, enriquecido con animaciones fluidas e interfaz intuitiva.",
+    body: "Plataforma y catálogo digital de remates bancarios en México para Adjudik. Co-desarrollado junto a Oswaldo, abarcando desde el panel administrativo hasta la página de aterrizaje y el buscador interactivo, enriquecido con animaciones fluidas e interfaz intuitiva.",
     href: "https://www.zoku.com.mx",
-    image: "https://zoku.com.mx/media/ZOKU_BLANCO.avif",
+    image: "https://www.zoku.com.mx/images/logos/ZOKU_BLANCO.avif",
     technologies: [
       "Angular",
       "HTML",
@@ -62,7 +62,7 @@ export const projects = [
     title: "Radyus",
     body: "Plataforma de optimización de rutas y transporte logístico. Colaboré con el equipo web de Go-Sharp mejorando el procesamiento y carga de datos para clientes como Sigma Alimentos y optimizando la experiencia de usuario en la visualización geoespacial de puntos de venta.",
     href: "https://www.radyus.ai/",
-    image: "https://www.radyus.ai/assets/image/portfolio/banner/radyus.png",
+    image: "",
     technologies: [
       "Angular",
       "HTML",
@@ -109,7 +109,7 @@ export const projects = [
 export const projectsI18nDict = projects.reduce((acc, project, i) => {
   acc[`project_${i}`] = {
     title: project.title,
-    imageAlt: `Imagen de ${project.title}`,
+    imageAlt: `Logo de ${project.title}`,
     description: project.body,
     technologies: project.technologies,
     image: project.image,
@@ -120,10 +120,10 @@ export const projectsI18nDict = projects.reduce((acc, project, i) => {
 
 export const projectsEn = [
   {
-    title: "Maison Maya",
-    body: "Official website for Maison Maya, a real estate and bank foreclosure firm in Mexico. Built from the ground up with Astro to maximize speed and performance, featuring a custom Content Management System (CMS) for seamless property updates.",
-    href: "https://maison.mx",
-    image: MaisonImage,
+    title: "Adjudik",
+    body: "Official website for Adjudik (formerly Maison Maya), a legal and real estate intelligence firm in Mexico. Built from the ground up with Astro to maximize speed and performance, featuring a custom CMS for managing real estate opportunities.",
+    href: "https://adjudik.mx",
+    image: AdjudikImage,
     technologies: [
       "Astro",
       "HTML",
@@ -135,9 +135,9 @@ export const projectsEn = [
   },
   {
     title: "ZÖKU",
-    body: "Digital catalog and platform for bank foreclosures in Mexico created for Maison Maya. Co-developed with my partner Oswaldo—spanning the administrative dashboard, landing page, and interactive property catalog—enhanced with fluid motion and an intuitive interface.",
+    body: "Digital catalog and platform for bank foreclosures in Mexico created for Adjudik. Co-developed with my partner Oswaldo—spanning the administrative dashboard, landing page, and interactive property catalog—enhanced with fluid motion and an intuitive interface.",
     href: "https://www.zoku.com.mx",
-    image: "https://zoku.com.mx/media/ZOKU_BLANCO.avif",
+    image: "https://www.zoku.com.mx/images/logos/ZOKU_BLANCO.avif",
     technologies: [
       "Angular",
       "HTML",
@@ -152,7 +152,7 @@ export const projectsEn = [
     title: "Radyus",
     body: "Logistics route optimization platform. Collaborated with the Go-Sharp web team to accelerate large-scale data loading for enterprise clients like Sigma Alimentos and refine the interactive map visualization of points of sale.",
     href: "https://www.radyus.ai/",
-    image: "https://www.radyus.ai/assets/image/portfolio/banner/radyus.png",
+    image: "",
     technologies: [
       "Angular",
       "HTML",

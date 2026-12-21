@@ -1,214 +1,602 @@
 <canvas
   id="game-of-life"
-  class="fixed top-0 left-0 w-full h-screen -z-10 opacity-40"></canvas>
+  class="absolute inset-0 w-full h-full z-0 block cursor-crosshair"
+  aria-hidden="true"></canvas>
 
 <script>
-  // TypeScript Logic for Game of Life
-  interface Cell {
-    state: number;
-    opacity: number;
-  }
-
-  interface Rules {
+  interface RuleConfig {
+    id: string;
+    label: string;
     born: number[];
     survive: number[];
+    intervalMs: number;
+    initialDensity: number;
+    seedMode: "maze" | "life" | "daynight" | "seeds";
   }
 
-  const canvas = document.getElementById("game-of-life") as HTMLCanvasElement;
-
-  if (canvas) {
-    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-    const genCounter = document.getElementById("gen-counter");
-    const ruleDisplay = document.getElementById("rule-display");
-
-    // Configuration
-    const cellSize = 16; // Un poco más grande para que la X se distinga bien
-    const trailFade = 1;
-    const speed = 30;
-    const density = 0.1;
-
-    const rules: Rules = {
+  const RULESETS: Record<string, RuleConfig> = {
+    maze: {
+      id: "maze",
+      label: "B3/S12345",
       born: [3],
       survive: [1, 2, 3, 4, 5],
-    };
+      intervalMs: 85,
+      initialDensity: 0.085,
+      seedMode: "maze",
+    },
+    life: {
+      id: "life",
+      label: "B3/S23",
+      born: [3],
+      survive: [2, 3],
+      intervalMs: 75,
+      initialDensity: 0.16,
+      seedMode: "life",
+    },
+    daynight: {
+      id: "daynight",
+      label: "B3678/S34678",
+      born: [3, 6, 7, 8],
+      survive: [3, 4, 6, 7, 8],
+      intervalMs: 110,
+      initialDensity: 0.44,
+      seedMode: "daynight",
+    },
+    seeds: {
+      id: "seeds",
+      label: "B2/S",
+      born: [2],
+      survive: [],
+      intervalMs: 95,
+      initialDensity: 0.015,
+      seedMode: "seeds",
+    },
+  };
 
-    let width: number, height: number;
-    let cols: number, rows: number;
-    let grid: Cell[][] = [];
-    let animationId: number;
-    let generation = 0;
+  // Classic cellular automaton patterns (relative [dx, dy] coordinates)
+  const GLIDER = [
+    [1, 0],
+    [2, 1],
+    [0, 2],
+    [1, 2],
+    [2, 2],
+  ];
 
-    // Update UI
-    if (ruleDisplay) {
-      ruleDisplay.innerText = `B${rules.born.join("")}/S${rules.survive.join("")}`;
-    }
+  const R_PENTOMINO = [
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+  ];
 
-    function create2DArray(c: number, r: number): Cell[][] {
-      let arr = new Array(c);
-      for (let i = 0; i < arr.length; i++) {
-        arr[i] = new Array(r);
+  const CROSS_SEED = [
+    [0, -2],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [-2, 0],
+    [-1, 0],
+    [1, 0],
+    [2, 0],
+  ];
+
+  const DIAMOND_SEED = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, 0],
+  ];
+
+  const canvas = document.getElementById("game-of-life") as HTMLCanvasElement | null;
+  const hero = document.getElementById("hero");
+
+  if (canvas && hero) {
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (ctx) {
+      const ruleDisplay = document.getElementById("rule-display");
+      const genCounter = document.getElementById("gen-counter");
+      const popCounter = document.getElementById("pop-counter");
+      const densityCounter = document.getElementById("density-counter");
+      const toggleBtn = document.getElementById("automaton-toggle") as HTMLButtonElement | null;
+      const toggleLabel = document.getElementById("automaton-toggle-label");
+      const toggleIcon = document.getElementById("automaton-toggle-icon");
+      const stepBtn = document.getElementById("automaton-step") as HTMLButtonElement | null;
+      const reseedBtn = document.getElementById("automaton-reseed") as HTMLButtonElement | null;
+      const ruleButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("[data-automaton-rule]"),
+      );
+
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      const cellSize = window.innerWidth < 640 ? 18 : 16;
+      let width = 0;
+      let height = 0;
+      let cols = 0;
+      let rows = 0;
+      let dpr = 1;
+
+      // Flat typed arrays for cache-friendly 60fps updates
+      let state = new Uint8Array(0);
+      let nextState = new Uint8Array(0);
+      let age = new Uint8Array(0);
+      let decay = new Float32Array(0);
+
+      let currentRule: RuleConfig = RULESETS.maze;
+      let generation = 0;
+      let liveCount = 0;
+      let isPlaying = !prefersReducedMotion;
+      let isHeroVisible = true;
+      let isTabVisible = !document.hidden;
+      let rafId: number | null = null;
+      let lastTickTime = 0;
+      let lastPaintCell = -1;
+
+      const playText = toggleBtn?.dataset.playLabel ?? "Play";
+      const pauseText = toggleBtn?.dataset.pauseLabel ?? "Pause";
+
+      function idx(x: number, y: number): number {
+        return y * cols + x;
       }
-      return arr;
-    }
 
-    function initGrid() {
-      grid = create2DArray(cols, rows);
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          grid[i][j] = {
-            state: Math.random() < density ? 1 : 0,
-            opacity: 0,
-          };
+      function stampPattern(cx: number, cy: number, pattern: number[][]) {
+        for (const [dx, dy] of pattern) {
+          const x = (cx + dx + cols) % cols;
+          const y = (cy + dy + rows) % rows;
+          const i = idx(x, y);
+          if (state[i] === 0) liveCount++;
+          state[i] = 1;
+          age[i] = 1;
+          decay[i] = 1;
         }
       }
-    }
 
-    function countNeighbors(
-      currentGrid: Cell[][],
-      x: number,
-      y: number,
-    ): number {
-      let sum = 0;
-      for (let i = -1; i < 2; i++) {
-        for (let j = -1; j < 2; j++) {
-          let col = (x + i + cols) % cols;
-          let row = (y + j + rows) % rows;
-          sum += currentGrid[col][row].state;
-        }
-      }
-      sum -= currentGrid[x][y].state;
-      return sum;
-    }
+      function seedGrid(rule: RuleConfig) {
+        state.fill(0);
+        nextState.fill(0);
+        age.fill(0);
+        decay.fill(0);
+        generation = 0;
+        liveCount = 0;
 
-    function update() {
-      let next = create2DArray(cols, rows);
+        // Concentrate intentional structure on the right/upper field so the hero
+        // remains alive around the asymmetric left-aligned headline.
+        const focusX = Math.floor(cols * 0.68);
+        const focusY = Math.floor(rows * 0.42);
 
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          let state = grid[i][j].state;
-          let opacity = grid[i][j].opacity;
-
-          let neighbors = countNeighbors(grid, i, j);
-
-          if (state === 0 && rules.born.includes(neighbors)) {
-            next[i][j] = { state: 1, opacity: 1 };
-          } else if (state === 1 && !rules.survive.includes(neighbors)) {
-            next[i][j] = { state: 0, opacity: opacity };
-          } else {
-            next[i][j] = { state: state, opacity: opacity };
+        if (rule.seedMode === "seeds") {
+          stampPattern(focusX, focusY, DIAMOND_SEED);
+          stampPattern(Math.floor(cols * 0.48), Math.floor(rows * 0.25), [[0, 0], [1, 0], [0, 1]]);
+          stampPattern(Math.floor(cols * 0.84), Math.floor(rows * 0.62), [[0, 0], [1, 1]]);
+        } else if (rule.seedMode === "maze") {
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              const distX = (x - focusX) / (cols * 0.52);
+              const distY = (y - focusY) / (rows * 0.65);
+              const falloff = Math.exp(-(distX * distX + distY * distY) * 0.9);
+              if (Math.random() < rule.initialDensity * (0.28 + falloff * 1.6)) {
+                const i = idx(x, y);
+                state[i] = 1;
+                age[i] = 1;
+                decay[i] = 1;
+                liveCount++;
+              }
+            }
+          }
+          stampPattern(focusX, focusY, R_PENTOMINO);
+          stampPattern(Math.floor(cols * 0.82), Math.floor(rows * 0.28), CROSS_SEED);
+        } else if (rule.seedMode === "life") {
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              if (Math.random() < rule.initialDensity) {
+                const i = idx(x, y);
+                state[i] = 1;
+                age[i] = 1;
+                decay[i] = 1;
+                liveCount++;
+              }
+            }
+          }
+          stampPattern(focusX, focusY, R_PENTOMINO);
+          stampPattern(Math.floor(cols * 0.24), Math.floor(rows * 0.2), GLIDER);
+          stampPattern(Math.floor(cols * 0.55), Math.floor(rows * 0.18), GLIDER);
+          stampPattern(Math.floor(cols * 0.78), Math.floor(rows * 0.62), GLIDER);
+        } else {
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              if (Math.random() < rule.initialDensity) {
+                const i = idx(x, y);
+                state[i] = 1;
+                age[i] = 1;
+                decay[i] = 1;
+                liveCount++;
+              }
+            }
           }
         }
+
+        // Pre-warm a few generations so the opening frame already shows emergent geometry.
+        const warmupSteps = rule.seedMode === "seeds" ? 2 : rule.seedMode === "maze" ? 8 : 10;
+        for (let s = 0; s < warmupSteps; s++) {
+          stepSimulation();
+        }
+        updateTelemetry();
       }
 
-      grid = next;
-      generation++;
-      if (genCounter) genCounter.innerText = generation.toString();
-    }
+      function stepSimulation() {
+        const born = currentRule.born;
+        const survive = currentRule.survive;
+        let alive = 0;
 
-    function draw() {
-      // Limpiamos el canvas completamente para mantener el estilo flat y nítido
-      // O usamos un fondo sólido plano sin transparencia acumulativa
-      ctx.fillStyle = "#111111"; // Fondo oscuro plano (hex directo)
-      ctx.fillRect(0, 0, width, height);
+        for (let y = 0; y < rows; y++) {
+          const yUp = (y === 0 ? rows - 1 : y - 1) * cols;
+          const yMid = y * cols;
+          const yDown = (y === rows - 1 ? 0 : y + 1) * cols;
 
-      // Configuración de estilo de línea para los vivos
-      ctx.strokeStyle = "#c0c0c0"; // Casi blanco
-      ctx.lineWidth = 1.5; // Grosor de la línea del tache
+          for (let x = 0; x < cols; x++) {
+            const xLeft = x === 0 ? cols - 1 : x - 1;
+            const xRight = x === cols - 1 ? 0 : x + 1;
 
-      // Margen interno para que las X no se toquen (estética más limpia)
-      const padding = cellSize * 0.2;
+            const neighbors =
+              state[yUp + xLeft] +
+              state[yUp + x] +
+              state[yUp + xRight] +
+              state[yMid + xLeft] +
+              state[yMid + xRight] +
+              state[yDown + xLeft] +
+              state[yDown + x] +
+              state[yDown + xRight];
 
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          let cell = grid[i][j];
-          const x = i * cellSize;
-          const y = j * cellSize;
+            const i = yMid + x;
+            const isAlive = state[i] === 1;
 
-          if (cell.state === 1) {
-            // --- ESTADO 1: VIVO (La "X" / Tache) ---
-            cell.opacity = 1;
-
-            ctx.beginPath();
-
-            // Dibujamos la X
-            // Línea 1: Arriba-Izquierda a Abajo-Derecha
-            ctx.moveTo(x + padding, y + padding);
-            ctx.lineTo(x + cellSize - padding, y + cellSize - padding);
-
-            // Línea 2: Arriba-Derecha a Abajo-Izquierda
-            ctx.moveTo(x + cellSize - padding, y + padding);
-            ctx.lineTo(x + padding, y + cellSize - padding);
-
-            // Opcional: Dibujar también el borde del cuadrado para más estructura
-            // ctx.rect(x, y, cellSize, cellSize);
-
-            ctx.stroke();
-          } else if (cell.opacity > 0) {
-            // --- ESTADO 0: MUERTO/RASTRO (Cuadrado sólido que encoge) ---
-
-            cell.opacity -= trailFade;
-            if (cell.opacity < 0) cell.opacity = 0;
-
-            // Color gris plano basado en opacidad
-            // Usamos fillStyle porque aquí queremos relleno, no líneas
-            ctx.fillStyle = `rgba(100, 100, 100, ${cell.opacity})`;
-
-            // Calculamos tamaño para que se encoja hacia el centro
-            const shrinkSize = cellSize * 0.6 * cell.opacity; // Empieza al 60% del tamaño
-            const offset = (cellSize - shrinkSize) / 2;
-
-            ctx.beginPath();
-            ctx.fillRect(x + offset, y + offset, shrinkSize, shrinkSize);
+            if (isAlive) {
+              if (survive.includes(neighbors)) {
+                nextState[i] = 1;
+                age[i] = age[i] < 255 ? age[i] + 1 : 255;
+                decay[i] = 1;
+                alive++;
+              } else {
+                nextState[i] = 0;
+                age[i] = 0;
+                decay[i] = Math.max(decay[i], 0.85);
+              }
+            } else {
+              if (born.includes(neighbors)) {
+                nextState[i] = 1;
+                age[i] = 1;
+                decay[i] = 1;
+                alive++;
+              } else {
+                nextState[i] = 0;
+                age[i] = 0;
+                if (decay[i] > 0) {
+                  decay[i] = Math.max(0, decay[i] - 0.14);
+                }
+              }
+            }
           }
         }
+
+        // Swap typed arrays (zero allocation per frame)
+        const tmp = state;
+        state = nextState;
+        nextState = tmp;
+        liveCount = alive;
+        generation++;
+
+        // Prevent empty stagnation on Seeds
+        if (currentRule.seedMode === "seeds" && alive < 4) {
+          stampPattern(
+            Math.floor(cols * (0.45 + Math.random() * 0.4)),
+            Math.floor(rows * (0.2 + Math.random() * 0.5)),
+            DIAMOND_SEED,
+          );
+        }
       }
-    }
 
-    function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      cols = Math.ceil(width / cellSize);
-      rows = Math.ceil(height / cellSize);
-      initGrid();
-    }
+      function draw() {
+        ctx!.fillStyle = "#050505";
+        ctx!.fillRect(0, 0, width, height);
 
-    function loop() {
-      update();
-      draw();
-      animationId = window.setTimeout(() => {
-        requestAnimationFrame(loop);
-      }, speed);
-    }
+        // Subtle architectural lattice points on every other cell intersection
+        ctx!.fillStyle = "rgba(255, 255, 255, 0.045)";
+        for (let y = 0; y < rows; y += 2) {
+          for (let x = 0; x < cols; x += 2) {
+            ctx!.fillRect(x * cellSize + cellSize * 0.5, y * cellSize + cellSize * 0.5, 1, 1);
+          }
+        }
 
-    // Mouse Interaction
-    document.addEventListener("mousemove", (e) => {
-      const mouseX = e.clientX;
-      const mouseY = e.clientY;
+        const pad = Math.max(2.5, cellSize * 0.22);
+        const midPad = Math.max(3, cellSize * 0.28);
 
-      const gridX = Math.floor(mouseX / cellSize);
-      const gridY = Math.floor(mouseY / cellSize);
+        // Draw decaying trails first
+        for (let y = 0; y < rows; y++) {
+          const py = y * cellSize;
+          const rowOff = y * cols;
+          for (let x = 0; x < cols; x++) {
+            const i = rowOff + x;
+            if (state[i] === 0 && decay[i] > 0.04) {
+              const d = decay[i];
+              const size = cellSize * 0.48 * d;
+              const off = (cellSize - size) * 0.5;
+              ctx!.fillStyle = `rgba(210, 210, 210, ${(d * 0.22).toFixed(3)})`;
+              ctx!.fillRect(x * cellSize + off, py + off, size, size);
+            }
+          }
+        }
 
-      if (gridX >= 0 && gridX < cols && gridY >= 0 && gridY < rows) {
-        for (let i = -1; i <= 1; i++) {
-          for (let j = -1; j <= 1; j++) {
-            if (Math.random() > 0.5) {
-              let cx = (gridX + i + cols) % cols;
-              let cy = (gridY + j + rows) % rows;
-              grid[cx][cy].state = 1;
+        // Batch live cells by age tier for minimal canvas state changes
+        // Tier 1: fresh births (age === 1) — sharp pure white crosses
+        ctx!.strokeStyle = "rgba(255, 255, 255, 0.92)";
+        ctx!.lineWidth = 1.5;
+        ctx!.beginPath();
+        for (let y = 0; y < rows; y++) {
+          const py = y * cellSize;
+          const rowOff = y * cols;
+          for (let x = 0; x < cols; x++) {
+            const i = rowOff + x;
+            if (state[i] === 1 && age[i] === 1) {
+              const px = x * cellSize;
+              ctx!.moveTo(px + pad, py + pad);
+              ctx!.lineTo(px + cellSize - pad, py + cellSize - pad);
+              ctx!.moveTo(px + cellSize - pad, py + pad);
+              ctx!.lineTo(px + pad, py + cellSize - pad);
+            }
+          }
+        }
+        ctx!.stroke();
+
+        // Tier 2: young active cells (age 2–4) — luminous silver crosses
+        ctx!.strokeStyle = "rgba(195, 195, 195, 0.58)";
+        ctx!.lineWidth = 1.25;
+        ctx!.beginPath();
+        for (let y = 0; y < rows; y++) {
+          const py = y * cellSize;
+          const rowOff = y * cols;
+          for (let x = 0; x < cols; x++) {
+            const i = rowOff + x;
+            if (state[i] === 1 && age[i] >= 2 && age[i] <= 4) {
+              const px = x * cellSize;
+              ctx!.moveTo(px + midPad, py + midPad);
+              ctx!.lineTo(px + cellSize - midPad, py + cellSize - midPad);
+              ctx!.moveTo(px + cellSize - midPad, py + midPad);
+              ctx!.lineTo(px + midPad, py + cellSize - midPad);
+            }
+          }
+        }
+        ctx!.stroke();
+
+        // Tier 3: mature architectural structures (age > 4) — disciplined graphite squares
+        ctx!.fillStyle = "rgba(148, 148, 148, 0.32)";
+        const sqSize = Math.max(4, cellSize * 0.42);
+        const sqOff = (cellSize - sqSize) * 0.5;
+        for (let y = 0; y < rows; y++) {
+          const py = y * cellSize + sqOff;
+          const rowOff = y * cols;
+          for (let x = 0; x < cols; x++) {
+            const i = rowOff + x;
+            if (state[i] === 1 && age[i] > 4) {
+              ctx!.fillRect(x * cellSize + sqOff, py, sqSize, sqSize);
             }
           }
         }
       }
-    });
 
-    window.addEventListener("resize", () => {
-      clearTimeout(animationId);
+      function updateTelemetry() {
+        if (ruleDisplay) ruleDisplay.textContent = currentRule.label;
+        if (genCounter) genCounter.textContent = String(generation).padStart(4, "0");
+        if (popCounter) popCounter.textContent = String(liveCount);
+        if (densityCounter) {
+          const total = cols * rows || 1;
+          densityCounter.textContent = `${((liveCount / total) * 100).toFixed(1)}%`;
+        }
+      }
+
+      function updateToggleUI() {
+        if (!toggleBtn) return;
+        toggleBtn.setAttribute("aria-pressed", String(isPlaying));
+        if (toggleLabel) toggleLabel.textContent = isPlaying ? pauseText : playText;
+        if (toggleIcon) {
+          toggleIcon.className = isPlaying
+            ? "fas fa-pause text-[10px]"
+            : "fas fa-play text-[10px]";
+        }
+      }
+
+      function setActiveRuleUI(ruleId: string) {
+        for (const btn of ruleButtons) {
+          const active = btn.dataset.automatonRule === ruleId;
+          btn.setAttribute("aria-pressed", String(active));
+          if (active) {
+            btn.className =
+              "automaton-rule-btn px-3 py-1.5 rounded-md text-xs font-medium bg-white text-black transition-colors whitespace-nowrap cursor-pointer";
+          } else {
+            btn.className =
+              "automaton-rule-btn px-3 py-1.5 rounded-md text-xs font-medium text-gray-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap cursor-pointer";
+          }
+        }
+      }
+
+      function resize() {
+        const rect = hero!.getBoundingClientRect();
+        width = Math.max(320, Math.floor(rect.width));
+        height = Math.max(480, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas!.width = Math.floor(width * dpr);
+        canvas!.height = Math.floor(height * dpr);
+        ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        cols = Math.max(16, Math.ceil(width / cellSize));
+        rows = Math.max(16, Math.ceil(height / cellSize));
+
+        const total = cols * rows;
+        state = new Uint8Array(total);
+        nextState = new Uint8Array(total);
+        age = new Uint8Array(total);
+        decay = new Float32Array(total);
+
+        seedGrid(currentRule);
+        draw();
+      }
+
+      function tick(timestamp: number) {
+        if (!isPlaying || !isHeroVisible || !isTabVisible) {
+          rafId = null;
+          return;
+        }
+        if (timestamp - lastTickTime >= currentRule.intervalMs) {
+          lastTickTime = timestamp;
+          stepSimulation();
+          draw();
+          updateTelemetry();
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startLoop() {
+        if (rafId !== null || !isPlaying || !isHeroVisible || !isTabVisible) return;
+        lastTickTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      // Click anywhere on the Hero canvas to seed authentic automaton patterns
+      hero.addEventListener("pointerdown", (e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("a, button, input, textarea, [data-lab-rail]")) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const gx = Math.floor((e.clientX - rect.left) / cellSize);
+        const gy = Math.floor((e.clientY - rect.top) / cellSize);
+        if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) return;
+
+        const pattern =
+          currentRule.seedMode === "life"
+            ? Math.random() > 0.45
+              ? GLIDER
+              : R_PENTOMINO
+            : currentRule.seedMode === "seeds"
+              ? DIAMOND_SEED
+              : CROSS_SEED;
+
+        stampPattern(gx, gy, pattern);
+        draw();
+        updateTelemetry();
+      });
+
+      // Gentle cursor trail painting (throttled per cell)
+      hero.addEventListener("pointermove", (e) => {
+        if (prefersReducedMotion || e.pointerType === "touch") return;
+        const rect = canvas.getBoundingClientRect();
+        const gx = Math.floor((e.clientX - rect.left) / cellSize);
+        const gy = Math.floor((e.clientY - rect.top) / cellSize);
+        if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) return;
+
+        const cellIndex = idx(gx, gy);
+        if (cellIndex === lastPaintCell) return;
+        lastPaintCell = cellIndex;
+
+        if (Math.random() < 0.65) {
+          const i = idx(gx, gy);
+          if (state[i] === 0) liveCount++;
+          state[i] = 1;
+          age[i] = 1;
+          decay[i] = 1;
+        }
+        if (Math.random() < 0.35) {
+          const nx = (gx + (Math.random() > 0.5 ? 1 : -1) + cols) % cols;
+          const ny = (gy + (Math.random() > 0.5 ? 1 : -1) + rows) % rows;
+          const ni = idx(nx, ny);
+          if (state[ni] === 0) liveCount++;
+          state[ni] = 1;
+          age[ni] = 1;
+          decay[ni] = 1;
+        }
+        if (!isPlaying) {
+          draw();
+          updateTelemetry();
+        }
+      });
+
+      // Lab controls
+      for (const btn of ruleButtons) {
+        btn.addEventListener("click", () => {
+          const nextId = btn.dataset.automatonRule;
+          if (!nextId || !RULESETS[nextId]) return;
+          currentRule = RULESETS[nextId];
+          setActiveRuleUI(nextId);
+          seedGrid(currentRule);
+          draw();
+        });
+      }
+
+      toggleBtn?.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        updateToggleUI();
+        if (isPlaying) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      });
+
+      stepBtn?.addEventListener("click", () => {
+        if (isPlaying) {
+          isPlaying = false;
+          updateToggleUI();
+          stopLoop();
+        }
+        stepSimulation();
+        draw();
+        updateTelemetry();
+      });
+
+      reseedBtn?.addEventListener("click", () => {
+        seedGrid(currentRule);
+        draw();
+      });
+
+      // Pause automatically when scrolled offscreen or tab hidden
+      const visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          isHeroVisible = entries.some((entry) => entry.isIntersecting);
+          if (isHeroVisible) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0.02 },
+      );
+      visibilityObserver.observe(hero);
+
+      document.addEventListener("visibilitychange", () => {
+        isTabVisible = !document.hidden;
+        if (isTabVisible) startLoop();
+        else stopLoop();
+      });
+
+      let resizeTimer: number | undefined;
+      window.addEventListener("resize", () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          resize();
+        }, 120);
+      });
+
+      setActiveRuleUI(currentRule.id);
+      updateToggleUI();
       resize();
-      loop();
-    });
-
-    // Initialize
-    resize();
-    loop();
+      startLoop();
+    }
   }
 </script>

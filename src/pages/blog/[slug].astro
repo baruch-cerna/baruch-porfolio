@@ -1,0 +1,7 @@
+---
+import BlogPostPage from "../../components/blog/BlogPostPage.astro";
+
+const slug = Astro.params.slug ?? "";
+---
+
+<BlogPostPage locale="es" slug={slug} />

@@ -1,27 +1,33 @@
 ---
-import Section from "../../components/Section.astro";
+import MiniContactForm from "../../components/MiniContactForm";
+import Footer from "../../components/Footer.astro";
+import Navbar from "../../components/Navbar.astro";
 import Layout from "../../layouts/Layout.astro";
-import ContactForm from "../../components/ContactForm";
 ---
 
-<Layout title="Contacto | Baruch Cerna">
-  <Section>
-    <ContactForm client:load />
-  </Section>
+<Layout
+  title="Contacto — Baruch Cerna"
+  description="Cuéntame tu idea de proyecto y déjame tu medio de contacto."
+  ogType="website"
+  alternates={[
+    { hreflang: "es", href: new URL("/contact", Astro.site ?? Astro.url.origin).href },
+    { hreflang: "en", href: new URL("/en/contact", Astro.site ?? Astro.url.origin).href },
+    { hreflang: "x-default", href: new URL("/contact", Astro.site ?? Astro.url.origin).href },
+  ]}
+>
+  <Navbar langSwitchUrls={{ es: "/contact", en: "/en/contact" }} />
+  <main class="min-h-screen pt-32 pb-20 px-4 bg-[#050505]">
+    <div class="max-w-2xl mx-auto px-2 sm:px-6">
+      <header class="mb-10">
+        <h1 class="text-4xl sm:text-5xl font-bold text-white tracking-[-0.03em] mb-4">
+          Contacto
+        </h1>
+        <p class="text-lg text-gray-300 leading-relaxed max-w-[55ch]">
+          Déjame una breve idea de tu proyecto y cómo contactarte. Te respondo directamente.
+        </p>
+      </header>
+      <MiniContactForm client:load locale="es" />
+    </div>
+  </main>
+  <Footer hideForm />
 </Layout>
-
-<style>
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    width: 100%;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-</style>

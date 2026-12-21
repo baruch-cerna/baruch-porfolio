@@ -1,0 +1,33 @@
+---
+import { getLangFromUrl, useTranslations } from "../../../i18n/utils";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const blogHref = lang === "es" ? "/blog" : "/en/blog";
+---
+
+<section class="py-20 sm:py-24 px-4 border-t border-white/10 bg-[#050505]/90 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-2 sm:px-6">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 reveal">
+      <div class="max-w-2xl space-y-3">
+        <h2
+          class="text-3xl sm:text-4xl font-bold text-white tracking-[-0.03em] leading-[1.1]"
+          style="text-wrap: balance;"
+        >
+          {t("blog.home_cta_title")}
+        </h2>
+        <p class="text-base sm:text-lg text-gray-300 leading-relaxed max-w-[60ch]">
+          {t("blog.home_cta_desc")}
+        </p>
+      </div>
+
+      <a
+        href={blogHref}
+        class="inline-flex items-center justify-center gap-2.5 self-start md:self-end rounded-lg border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-black hover:border-white whitespace-nowrap shrink-0"
+      >
+        <span>{t("blog.home_cta_button")}</span>
+        <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
+</section>

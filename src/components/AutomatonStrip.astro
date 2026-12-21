@@ -1,0 +1,76 @@
+---
+interface Props {
+  rule?: 30 | 90 | 110;
+  rows?: number;
+  cols?: number;
+}
+
+const { rule = 30, rows = 8, cols = 160 } = Astro.props;
+const cell = 6;
+const width = cols * cell;
+const height = rows * cell;
+
+function computeWolfram(ruleNum: number, numCols: number, numRows: number): number[][] {
+  const grid: number[][] = [];
+  let row = new Array<number>(numCols).fill(0);
+  // Seed cleanly with deterministic focal points so every strip spans the full viewport width
+  row[Math.floor(numCols * 0.5)] = 1;
+  if (ruleNum === 90) {
+    row[Math.floor(numCols * 0.22)] = 1;
+    row[Math.floor(numCols * 0.78)] = 1;
+  } else if (ruleNum === 110) {
+    row[Math.floor(numCols * 0.28)] = 1;
+    row[Math.floor(numCols * 0.62)] = 1;
+    row[Math.floor(numCols * 0.85)] = 1;
+  } else {
+    row[Math.floor(numCols * 0.3)] = 1;
+    row[Math.floor(numCols * 0.7)] = 1;
+  }
+
+  for (let r = 0; r < numRows; r++) {
+    grid.push(row);
+    const next = new Array<number>(numCols).fill(0);
+    for (let c = 0; c < numCols; c++) {
+      const l = row[(c - 1 + numCols) % numCols];
+      const m = row[c];
+      const ri = row[(c + 1) % numCols];
+      const pattern = (l << 2) | (m << 1) | ri;
+      next[c] = (ruleNum >> pattern) & 1;
+    }
+    row = next;
+  }
+  return grid;
+}
+
+const lattice = computeWolfram(rule, cols, rows);
+const ruleLabel = `RULE ${String(rule).padStart(3, "0")}`;
+---
+
+<div
+  class="relative w-full border-t border-white/10 bg-[#050505] overflow-hidden select-none"
+  aria-hidden="true"
+>
+  <svg
+    viewBox={`0 0 ${width} ${height}`}
+    preserveAspectRatio="xMidYMid slice"
+    class="block w-full h-10 sm:h-12 opacity-90"
+  >
+    {lattice.map((row, r) => {
+      const opacity = (0.1 + (r / rows) * 0.26).toFixed(2);
+      return row.map((alive, c) =>
+        alive ? (
+          <rect
+            x={c * cell + 1}
+            y={r * cell + 1}
+            width={cell - 2}
+            height={cell - 2}
+            fill={`rgba(255,255,255,${opacity})`}
+          />
+        ) : null,
+      );
+    })}
+  </svg>
+  <span class="hidden sm:block absolute right-6 top-1/2 -translate-y-1/2 px-2 py-0.5 bg-[#050505]/90 border border-white/10 rounded text-xs font-mono text-gray-300 tabular-nums">
+    {ruleLabel}
+  </span>
+</div>

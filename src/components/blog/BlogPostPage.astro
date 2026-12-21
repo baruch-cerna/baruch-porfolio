@@ -1,0 +1,259 @@
+---
+import { PortableText } from "emdash/ui";
+import type { Lang } from "../../i18n/ui";
+import { useTranslations } from "../../i18n/utils";
+import Layout from "../../layouts/Layout.astro";
+import Footer from "../Footer.astro";
+import Navbar from "../Navbar.astro";
+import {
+  formatPostDate,
+  getBlogPost,
+  getPostHreflangAlternates,
+  getPostLangUrls,
+} from "../../lib/emdash";
+
+interface Props {
+  locale: Lang;
+  slug: string;
+}
+
+const { locale, slug } = Astro.props;
+const t = useTranslations(locale);
+const blogBase = locale === "es" ? "/blog" : "/en/blog";
+const otherLocale: Lang = locale === "es" ? "en" : "es";
+
+const { entry: post, fallbackLocale } = await getBlogPost(slug, locale);
+
+if (!post) {
+  Astro.response.status = 404;
+}
+
+const data = (post?.data ?? {}) as Record<string, any>;
+const postId = typeof data.id === "string" ? data.id : "";
+const langSwitchUrls = postId
+  ? await getPostLangUrls(postId)
+  : { es: "/blog", en: "/en/blog" };
+const alternates = postId
+  ? await getPostHreflangAlternates(postId, Astro.url.origin)
+  : [];
+
+const publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
+const formattedDate = formatPostDate(publishedAt, locale);
+const imageSrc =
+  typeof data.featured_image === "string"
+    ? data.featured_image
+    : data.featured_image?.src;
+const pageTitle = post
+  ? `${data.title} — Baruch Cerna`
+  : `${t("blog.not_found")} — Baruch Cerna`;
+const pageDescription =
+  typeof data.excerpt === "string" && data.excerpt.trim().length > 0
+    ? data.excerpt
+    : t("blog.subtitle");
+const showOtherLangLink = Boolean(
+  langSwitchUrls[otherLocale] &&
+    langSwitchUrls[otherLocale] !== (otherLocale === "es" ? "/blog" : "/en/blog"),
+);
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  ogType={post ? "article" : "website"}
+  ogImage={imageSrc || undefined}
+  alternates={alternates}
+>
+  <Navbar langSwitchUrls={langSwitchUrls} />
+
+  <main class="min-h-screen pt-32 pb-24 px-4 bg-[#050505]">
+    <div class="max-w-3xl mx-auto px-2 sm:px-6">
+      <div class="flex items-center justify-between gap-4 mb-10">
+        <a
+          href={blogBase}
+          class="inline-flex items-center gap-2 text-sm font-medium text-gray-400 hover:text-white transition-colors"
+        >
+          <i class="fas fa-arrow-left text-xs" aria-hidden="true" />
+          <span>{t("blog.back_to_blog")}</span>
+        </a>
+
+        {showOtherLangLink && (
+          <a
+            href={langSwitchUrls[otherLocale]}
+            class="text-xs font-medium text-gray-300 hover:text-white border border-white/15 rounded-md px-3 py-1.5 transition-colors"
+          >
+            {t("blog.switch_language")}
+          </a>
+        )}
+      </div>
+
+      {!post ? (
+        <section class="py-20 text-center border-t border-white/10">
+          <h1 class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-4">
+            {t("blog.not_found")}
+          </h1>
+          <p class="text-gray-300 text-base mb-8">
+            {t("blog.not_found_desc")}
+          </p>
+          <a
+            href={blogBase}
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-black font-semibold text-sm rounded-lg hover:bg-gray-200 transition-colors"
+          >
+            <span>{t("blog.back_to_blog")}</span>
+          </a>
+        </section>
+      ) : (
+        <article>
+          {fallbackLocale && fallbackLocale !== locale && (
+            <div class="mb-8 px-4 py-3 rounded-lg border border-white/15 bg-white/[0.03] text-sm text-gray-300">
+              {t("blog.fallback_notice")}
+            </div>
+          )}
+
+          <header class="mb-12 pb-8 border-b border-white/10">
+            {formattedDate && (
+              <time
+                datetime={publishedAt?.toISOString()}
+                class="block text-xs font-medium text-gray-400 tabular-nums tracking-wide mb-4"
+              >
+                {t("blog.published_on")} · {formattedDate}
+              </time>
+            )}
+            <h1
+              class="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.12] mb-5"
+              style="text-wrap: balance;"
+            >
+              {data.title}
+            </h1>
+            {data.excerpt && (
+              <p class="text-lg sm:text-xl text-gray-300 leading-relaxed max-w-[65ch]">
+                {data.excerpt}
+              </p>
+            )}
+          </header>
+
+          {imageSrc && (
+            <figure class="mb-12 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+              <img
+                src={imageSrc}
+                alt={data.featured_image?.alt ?? data.title}
+                class="w-full h-auto object-cover"
+              />
+            </figure>
+          )}
+
+          <div class="blog-prose max-w-[65ch]">
+            {Array.isArray(data.content) && data.content.length > 0 ? (
+              <PortableText value={data.content} />
+            ) : (
+              <p class="text-gray-400">{pageDescription}</p>
+            )}
+          </div>
+        </article>
+      )}
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style is:global>
+  .blog-prose {
+    color: #d4d4d4;
+    font-size: 1.0625rem;
+    line-height: 1.78;
+  }
+
+  .blog-prose > * + * {
+    margin-top: 1.4em;
+  }
+
+  .blog-prose h2 {
+    color: #ffffff;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin-top: 2.2em;
+    margin-bottom: 0.6em;
+  }
+
+  .blog-prose h3 {
+    color: #f5f5f5;
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    margin-top: 1.8em;
+    margin-bottom: 0.5em;
+  }
+
+  .blog-prose a {
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  .blog-prose a:hover {
+    text-decoration-color: #ffffff;
+  }
+
+  .blog-prose strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .blog-prose ul,
+  .blog-prose ol {
+    padding-left: 1.4rem;
+  }
+
+  .blog-prose ul {
+    list-style-type: disc;
+  }
+
+  .blog-prose ol {
+    list-style-type: decimal;
+  }
+
+  .blog-prose li + li {
+    margin-top: 0.45em;
+  }
+
+  .blog-prose blockquote {
+    border-left: 2px solid rgba(255, 255, 255, 0.28);
+    padding-left: 1.25rem;
+    color: #a3a3a3;
+    font-style: italic;
+  }
+
+  .blog-prose code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.875em;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f5f5f5;
+    padding: 0.15em 0.4em;
+    border-radius: 0.3rem;
+  }
+
+  .blog-prose pre {
+    overflow-x: auto;
+    background: #0d0d0d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.75rem;
+    padding: 1.1rem 1.25rem;
+    line-height: 1.6;
+  }
+
+  .blog-prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  .blog-prose img {
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+</style>

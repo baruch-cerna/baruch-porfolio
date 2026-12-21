@@ -3,14 +3,25 @@ import { getLangFromUrl } from "../i18n/utils";
 import "../styles/global.css";
 interface Props {
   title: string;
+  description?: string;
+  ogType?: string;
+  ogImage?: string;
+  alternates?: Array<{ hreflang: string; href: string }>;
 }
-const { title } = Astro.props;
+const {
+  title,
+  description: customDescription,
+  ogType = "profile",
+  ogImage = "https://baruch-cerna.dev/media/logo_blanco2.jpg",
+  alternates = [],
+} = Astro.props;
 const yoe = Math.max(5, new Date().getFullYear() - 2020);
 const lang = getLangFromUrl(Astro.url);
 const description =
-  lang === "en"
+  customDescription ??
+  (lang === "en"
     ? `Full Stack Web Developer with ${yoe}+ years of experience building scalable digital products with Astro, React, Angular, Node.js, and Django.`
-    : `Desarrollador Web Full Stack con más de ${yoe} años de experiencia en el desarrollo de productos digitales escalables con Astro, React, Angular, Node.js y Django.`;
+    : `Desarrollador Web Full Stack con más de ${yoe} años de experiencia en el desarrollo de productos digitales escalables con Astro, React, Angular, Node.js y Django.`);
 ---
 
 <!doctype html>
@@ -26,13 +37,13 @@ const description =
     <meta name="robots" content="index, follow" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="profile" />
-    <meta property="og:url" content="https://baruch-cerna.dev" />
-    <meta
-      property="og:image"
-      content="https://baruch-cerna.dev/media/logo_blanco2.jpg"
-    />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:image" content={ogImage} />
     <meta property="og:site_name" content="Baruch Cerna — Portfolio" />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
     <meta name="viewport" content="width=device-width" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="icon" type="image/svg+xml" href="/media/logo_blanco.svg" />
@@ -62,6 +73,22 @@ const description =
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   gsap.registerPlugin(ScrollTrigger);
   gsap.registerPlugin(SplitText);
+
+  const mm = gsap.matchMedia();
+  mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const heroEls = document.querySelectorAll("[data-hero-reveal]");
+    if (heroEls.length > 0) {
+      gsap.from(heroEls, {
+        y: 26,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.08,
+        ease: "power4.out",
+        clearProps: "transform,opacity",
+      });
+    }
+  });
+
   const lenis = new Lenis({
     duration: 1.5,
     easing: (x) => 1 - Math.pow(1 - x, 3),
@@ -160,12 +187,11 @@ const description =
             (entry.target as HTMLElement).dataset?.animate || "";
           const animationFun = animationFuns[animation];
           if (animationFun) animationFun(entry.target);
-        } else {
-          entry.target.classList.remove("is-visible");
+          observer.unobserve(entry.target);
         }
       });
     },
-    { threshold: 0.2 },
+    { threshold: 0.12 },
   );
 
   document.querySelectorAll("[data-animate], .reveal").forEach((el) => {
@@ -194,6 +220,15 @@ const description =
     --bg-color: #050505;
     --text-primary: #e5e5e5;
     --text-secondary: #a3a3a3;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.7);
+    outline-offset: 2px;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   /* Custom Scrollbar */
@@ -267,14 +302,22 @@ const description =
 
   .reveal {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateY(20px);
-    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateY(14px);
+    transition:
+      opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .reveal.is-visible {
     opacity: 1;
-    filter: blur(0);
     transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
   }
 
   .horizontal-section {

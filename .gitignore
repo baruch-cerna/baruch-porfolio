@@ -15,7 +15,14 @@ pnpm-debug.log*
 
 # environment variables
 .env
-.env.production
+.env.*
+
+# local emdash / cloudflare state
+.wrangler/
+.cloudflare/
+data.db
+data.db-*
+uploads/
 
 # macOS-specific files
 .DS_Store

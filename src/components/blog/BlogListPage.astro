@@ -1,0 +1,88 @@
+---
+import type { Lang } from "../../i18n/ui";
+import { useTranslations } from "../../i18n/utils";
+import Layout from "../../layouts/Layout.astro";
+import Footer from "../Footer.astro";
+import Navbar from "../Navbar.astro";
+import { formatPostDate, getBlogPosts } from "../../lib/emdash";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const posts = await getBlogPosts(locale);
+const blogBase = locale === "es" ? "/blog" : "/en/blog";
+const pageTitle = `${t("blog.title")} — Baruch Cerna`;
+const alternates = [
+  { hreflang: "es", href: new URL("/blog", Astro.site ?? Astro.url.origin).href },
+  { hreflang: "en", href: new URL("/en/blog", Astro.site ?? Astro.url.origin).href },
+  { hreflang: "x-default", href: new URL("/blog", Astro.site ?? Astro.url.origin).href },
+];
+---
+
+<Layout
+  title={pageTitle}
+  description={t("blog.subtitle")}
+  ogType="website"
+  alternates={alternates}
+>
+  <Navbar langSwitchUrls={{ es: "/blog", en: "/en/blog" }} />
+
+  <main class="min-h-screen pt-32 pb-24 px-4 bg-[#050505]">
+    <div class="max-w-4xl mx-auto px-2 sm:px-6">
+      <header class="mb-16 pb-10 border-b border-white/10">
+        <h1
+          class="text-4xl sm:text-5xl font-bold text-white tracking-[-0.03em] leading-[1.08] mb-4"
+          style="text-wrap: balance;"
+        >
+          {t("blog.title")}
+        </h1>
+        <p class="text-lg text-gray-300 leading-relaxed max-w-[58ch]">
+          {t("blog.subtitle")}
+        </p>
+      </header>
+
+      {posts.length === 0 ? (
+        <div class="py-16 px-6 rounded-xl border border-white/10 bg-white/[0.02] text-center">
+          <p class="text-gray-300 text-base">{t("blog.empty")}</p>
+        </div>
+      ) : (
+        <div class="divide-y divide-white/10 border-b border-white/10">
+          {posts.map((post) => {
+            const formattedDate = formatPostDate(post.publishedAt, locale);
+            return (
+              <article class="group py-10">
+                <a href={`${blogBase}/${post.slug}`} class="block space-y-3 focus:outline-none">
+                  {formattedDate && (
+                    <time
+                      datetime={post.publishedAt?.toISOString()}
+                      class="block text-xs font-medium text-gray-400 tabular-nums tracking-wide"
+                    >
+                      {formattedDate}
+                    </time>
+                  )}
+                  <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight group-hover:text-gray-200 transition-colors">
+                    {post.title}
+                  </h2>
+                  {post.excerpt && (
+                    <p class="text-gray-300 text-base leading-relaxed max-w-[65ch]">
+                      {post.excerpt}
+                    </p>
+                  )}
+                  <span class="inline-flex items-center gap-2 pt-2 text-sm font-medium text-white group-hover:translate-x-1 transition-transform duration-200">
+                    <span>{t("blog.read_more")}</span>
+                    <i class="fas fa-arrow-right text-xs text-gray-400" aria-hidden="true" />
+                  </span>
+                </a>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  </main>
+
+  <Footer />
+</Layout>

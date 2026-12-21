@@ -1,59 +1,104 @@
 ---
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import MiniContactForm from "./MiniContactForm";
 
+interface Props {
+  hideForm?: boolean;
+}
+
+const { hideForm = false } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 ---
 
 <footer
-  class="py-24 px-4 border-t border-white/10 bg-[#050505]/90 backdrop-blur-sm text-center"
+  class={`${hideForm ? "py-14" : "pt-24 sm:pt-28 pb-14"} px-4 border-t border-white/10 bg-[#050505]/95 backdrop-blur-sm`}
   id="contact"
 >
-  <div class="max-w-2xl mx-auto px-4">
-    <h2
-      class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-4"
-      style="text-wrap: balance;"
-    >
-      {t("footer.cta_question")}
-    </h2>
-    <p class="text-gray-300 text-lg mb-8 leading-relaxed">
-      {t("footer.cta_action")}
-    </p>
-    <a
-      href="https://www.linkedin.com/in/alan-baruch/"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 bg-white text-black font-semibold text-sm rounded-lg hover:bg-gray-200 transition-colors mb-12 whitespace-nowrap"
-    >
-      <span>{t("footer.button_contact")}</span>
-      <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
-    </a>
+  <div class="max-w-7xl mx-auto px-2 sm:px-6">
+    {!hideForm && (
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <div class="lg:col-span-5 space-y-6">
+          <h2
+            class="text-3xl sm:text-5xl font-bold text-white tracking-[-0.03em] leading-[1.08]"
+            style="text-wrap: balance;"
+          >
+            {t("footer.cta_question")}
+          </h2>
+          <p class="text-gray-300 text-base sm:text-lg leading-relaxed max-w-[44ch]">
+            {t("footer.cta_action")}
+          </p>
+          <p class="text-sm text-gray-400">
+            {t("contact.location_note")}
+          </p>
 
-    <div class="flex justify-center gap-6 text-xl text-gray-400 mb-8">
-      <a
-        href="https://github.com/baruch-cerna"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="GitHub"
-        class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:text-white hover:border-white/30 transition-colors"
-      >
-        <i class="fab fa-github" aria-hidden="true"></i>
-      </a>
-      <a
-        href="https://www.linkedin.com/in/alan-baruch/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="LinkedIn"
-        class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:text-white hover:border-white/30 transition-colors"
-      >
-        <i class="fab fa-linkedin-in" aria-hidden="true"></i>
-      </a>
+          <div class="flex items-center gap-3 pt-2">
+            <a
+              href="https://github.com/baruch-cerna"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              class="w-10 h-10 rounded-full border border-white/15 flex items-center justify-center text-gray-300 hover:text-white hover:border-white/40 transition-colors"
+            >
+              <i class="fab fa-github" aria-hidden="true"></i>
+            </a>
+            <a
+              href="https://www.linkedin.com/in/alan-baruch/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              class="w-10 h-10 rounded-full border border-white/15 flex items-center justify-center text-gray-300 hover:text-white hover:border-white/40 transition-colors"
+            >
+              <i class="fab fa-linkedin-in" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <MiniContactForm client:visible locale={lang} />
+        </div>
+      </div>
+    )}
+
+    <div
+      class={`${hideForm ? "" : "mt-16 pt-8 border-t border-white/10"} flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-gray-400`}
+    >
+      <p class="flex items-center gap-1.5">
+        <span>{t("footer.copyright_prefix")}</span>
+        <i class="fas fa-heart text-white/80 text-[11px]" aria-hidden="true"></i>
+        <span>{t("footer.copyright_suffix")}</span>
+      </p>
+
+      <div class="flex items-center gap-5">
+        <a
+          href={t("contact.privacy_href")}
+          class="text-gray-300 hover:text-white transition-colors underline underline-offset-4 decoration-white/25 hover:decoration-white"
+        >
+          {t("contact.privacy_label")}
+        </a>
+        {hideForm && (
+          <div class="flex items-center gap-3">
+            <a
+              href="https://github.com/baruch-cerna"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              class="text-gray-300 hover:text-white transition-colors"
+            >
+              <i class="fab fa-github" aria-hidden="true"></i>
+            </a>
+            <a
+              href="https://www.linkedin.com/in/alan-baruch/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              class="text-gray-300 hover:text-white transition-colors"
+            >
+              <i class="fab fa-linkedin-in" aria-hidden="true"></i>
+            </a>
+          </div>
+        )}
+      </div>
     </div>
-
-    <p class="text-xs text-gray-400 flex items-center justify-center gap-1.5">
-      <span>{t("footer.copyright_prefix")}</span>
-      <i class="fas fa-heart text-white/80 text-[11px]" aria-hidden="true"></i>
-      <span>{t("footer.copyright_suffix")}</span>
-    </p>
   </div>
 </footer>

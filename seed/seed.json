@@ -1,0 +1,584 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "Baruch Cerna Portfolio",
+    "description": "Portafolio y blog bilingüe (es/en) de Baruch Cerna con EmDash CMS.",
+    "author": "Baruch Cerna"
+  },
+  "settings": {
+    "title": "Baruch Cerna",
+    "tagline": "Full Stack Web Developer",
+    "seo": {
+      "titleSeparator": "—"
+    }
+  },
+  "collections": [
+    {
+      "slug": "posts",
+      "label": "Posts",
+      "labelSingular": "Post",
+      "urlPattern": "/blog/{slug}",
+      "supports": ["drafts", "revisions", "preview", "search", "seo"],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text",
+          "searchable": true
+        },
+        {
+          "slug": "featured_image",
+          "label": "Featured Image",
+          "type": "image",
+          "translatable": false
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "searchable": true
+        }
+      ]
+    },
+    {
+      "slug": "projects",
+      "label": "Projects",
+      "labelSingular": "Project",
+      "description": "Portfolio projects displayed on the home page (ordered by Sort Order).",
+      "icon": "briefcase",
+      "sortOrder": 1,
+      "admin": {
+        "listColumns": ["sort_order", "url", "featured"]
+      },
+      "supports": ["drafts", "revisions", "preview", "search", "seo"],
+      "urlPattern": "/projects/{slug}",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "searchable": true,
+          "translatable": false
+        },
+        {
+          "slug": "summary",
+          "label": "Summary",
+          "type": "text",
+          "required": true,
+          "searchable": true,
+          "translatable": true
+        },
+        {
+          "slug": "url",
+          "label": "Website URL",
+          "type": "url",
+          "required": true,
+          "translatable": false,
+          "validation": {
+            "pattern": "^https?://"
+          }
+        },
+        {
+          "slug": "image_url",
+          "label": "Image URL (fallback)",
+          "type": "string",
+          "translatable": false
+        },
+        {
+          "slug": "featured_image",
+          "label": "Logo / Cover Image",
+          "type": "image",
+          "translatable": false
+        },
+        {
+          "slug": "image_alt",
+          "label": "Image Alt Text",
+          "type": "string",
+          "translatable": true
+        },
+        {
+          "slug": "technologies",
+          "label": "Technologies",
+          "type": "repeater",
+          "translatable": false,
+          "validation": {
+            "maxItems": 20,
+            "subFields": [
+              {
+                "slug": "name",
+                "label": "Name",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "slug": "sort_order",
+          "label": "Sort Order",
+          "type": "number",
+          "translatable": false,
+          "defaultValue": 1
+        },
+        {
+          "slug": "featured",
+          "label": "Featured on home",
+          "type": "boolean",
+          "translatable": false,
+          "defaultValue": true
+        },
+        {
+          "slug": "content",
+          "label": "Case Study Content",
+          "type": "portableText",
+          "searchable": true,
+          "translatable": true
+        }
+      ]
+    },
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "urlPattern": "/pages/{slug}",
+      "supports": ["drafts", "revisions", "preview", "search", "seo"],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "searchable": true
+        }
+      ]
+    },
+    {
+      "slug": "inquiries",
+      "label": "Mensajes",
+      "labelSingular": "Mensaje",
+      "description": "Mensajes y solicitudes de proyecto enviados desde el formulario del portafolio.",
+      "icon": "inbox",
+      "sortOrder": 2,
+      "routable": false,
+      "supports": [],
+      "dateField": "createdAt",
+      "admin": {
+        "listColumns": ["contact", "source_locale", "inquiry_status"]
+      },
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Remitente",
+          "type": "string",
+          "required": true,
+          "translatable": false
+        },
+        {
+          "slug": "name",
+          "label": "Nombre",
+          "type": "string",
+          "required": true,
+          "translatable": false
+        },
+        {
+          "slug": "contact",
+          "label": "Contacto",
+          "type": "string",
+          "required": true,
+          "translatable": false
+        },
+        {
+          "slug": "idea",
+          "label": "Idea / Mensaje",
+          "type": "text",
+          "required": true,
+          "translatable": false
+        },
+        {
+          "slug": "source_locale",
+          "label": "Idioma",
+          "type": "select",
+          "translatable": false,
+          "defaultValue": "es",
+          "validation": {
+            "options": ["es", "en"]
+          }
+        },
+        {
+          "slug": "inquiry_status",
+          "label": "Estado",
+          "type": "select",
+          "translatable": false,
+          "defaultValue": "nuevo",
+          "validation": {
+            "options": ["nuevo", "respondido", "archivado"]
+          }
+        }
+      ]
+    }
+  ],
+  "taxonomies": [
+    {
+      "name": "category",
+      "label": "Categories",
+      "labelSingular": "Category",
+      "hierarchical": true,
+      "collections": ["posts"],
+      "terms": [
+        { "slug": "ensayos", "label": "Ensayos" },
+        { "slug": "notas", "label": "Notas" },
+        { "slug": "ideas", "label": "Ideas" }
+      ]
+    },
+    {
+      "name": "tag",
+      "label": "Tags",
+      "labelSingular": "Tag",
+      "hierarchical": false,
+      "collections": ["posts"],
+      "terms": [
+        { "slug": "tecnologia", "label": "Tecnología" },
+        { "slug": "ia", "label": "IA" },
+        { "slug": "sociedad", "label": "Sociedad" },
+        { "slug": "reflexiones", "label": "Reflexiones" }
+      ]
+    }
+  ],
+  "content": {
+    "projects": [
+      {
+        "id": "proj-adjudik-es",
+        "slug": "adjudik",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "Adjudik",
+          "summary": "Sitio web oficial de Adjudik (antes Maison Maya), plataforma de inteligencia legal e inmobiliaria en México. Desarrollé la plataforma desde cero con Astro para maximizar velocidad y rendimiento, integrando un CMS a medida para gestionar oportunidades inmobiliarias.",
+          "url": "https://adjudik.mx",
+          "image_url": "/media/adjudik-logo.svg",
+          "image_alt": "Logo de Adjudik",
+          "technologies": [
+            { "name": "Astro" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Node.js" },
+            { "name": "MongoDB" }
+          ],
+          "sort_order": 1,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-adjudik-en",
+        "slug": "adjudik",
+        "locale": "en",
+        "translationOf": "proj-adjudik-es",
+        "status": "published",
+        "data": {
+          "title": "Adjudik",
+          "summary": "Official website for Adjudik (formerly Maison Maya), a legal and real estate intelligence firm in Mexico. Built from the ground up with Astro to maximize speed and performance, featuring a custom CMS for managing real estate opportunities.",
+          "url": "https://adjudik.mx",
+          "image_url": "/media/adjudik-logo.svg",
+          "image_alt": "Adjudik Logo",
+          "technologies": [
+            { "name": "Astro" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Node.js" },
+            { "name": "MongoDB" }
+          ],
+          "sort_order": 1,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-zoku-es",
+        "slug": "zoku",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "ZÖKU",
+          "summary": "Plataforma y catálogo digital de remates bancarios en México para Adjudik. Co-desarrollado junto a Oswaldo, abarcando desde el panel administrativo hasta la página de aterrizaje y el buscador interactivo, enriquecido con animaciones fluidas e interfaz intuitiva.",
+          "url": "https://www.zoku.com.mx",
+          "image_url": "https://www.zoku.com.mx/images/logos/ZOKU_BLANCO.avif",
+          "image_alt": "Logo de ZÖKU",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "p5.js" },
+            { "name": "Node.js" },
+            { "name": "MongoDB" }
+          ],
+          "sort_order": 2,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-zoku-en",
+        "slug": "zoku",
+        "locale": "en",
+        "translationOf": "proj-zoku-es",
+        "status": "published",
+        "data": {
+          "title": "ZÖKU",
+          "summary": "Digital catalog and platform for bank foreclosures in Mexico created for Adjudik. Co-developed with my partner Oswaldo—spanning the administrative dashboard, landing page, and interactive property catalog—enhanced with fluid motion and an intuitive interface.",
+          "url": "https://www.zoku.com.mx",
+          "image_url": "https://www.zoku.com.mx/images/logos/ZOKU_BLANCO.avif",
+          "image_alt": "ZÖKU Logo",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "p5.js" },
+            { "name": "Node.js" },
+            { "name": "MongoDB" }
+          ],
+          "sort_order": 2,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-radyus-es",
+        "slug": "radyus",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "Radyus",
+          "summary": "Plataforma de optimización de rutas y transporte logístico. Colaboré con el equipo web de Go-Sharp mejorando el procesamiento y carga de datos para clientes como Sigma Alimentos y optimizando la experiencia de usuario en la visualización geoespacial de puntos de venta.",
+          "url": "https://www.radyus.ai/",
+          "image_url": "",
+          "image_alt": "Logo de Radyus",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 3,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-radyus-en",
+        "slug": "radyus",
+        "locale": "en",
+        "translationOf": "proj-radyus-es",
+        "status": "published",
+        "data": {
+          "title": "Radyus",
+          "summary": "Logistics route optimization platform. Collaborated with the Go-Sharp web team to accelerate large-scale data loading for enterprise clients like Sigma Alimentos and refine the interactive map visualization of points of sale.",
+          "url": "https://www.radyus.ai/",
+          "image_url": "",
+          "image_alt": "Radyus Logo",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 3,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-go-sharp-plus-es",
+        "slug": "go-sharp-plus",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "Go Sharp Plus",
+          "summary": "Solución empresarial de Artificial Dynamics para optimizar estrategias en puntos de venta de marcas como Sony y Ayvi. Junto al equipo web, optimicé la captura de datos en campo, automaticé la generación de reportes en PDF e integré el módulo de Inteligencia de Negocios (BI).",
+          "url": "https://www.go-sharp.ai/",
+          "image_url": "https://www.go-sharp.ai/assets/image/footer/logos-footer.png",
+          "image_alt": "Logo de Go Sharp Plus",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 4,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-go-sharp-plus-en",
+        "slug": "go-sharp-plus",
+        "locale": "en",
+        "translationOf": "proj-go-sharp-plus-es",
+        "status": "published",
+        "data": {
+          "title": "Go Sharp Plus",
+          "summary": "Enterprise solution by Artificial Dynamics designed to optimize point-of-sale execution for brands such as Sony and Ayvi. Partnered with the web team to streamline field data capture, automate PDF report generation, and integrate the Business Intelligence (BI) module.",
+          "url": "https://www.go-sharp.ai/",
+          "image_url": "https://www.go-sharp.ai/assets/image/footer/logos-footer.png",
+          "image_alt": "Go Sharp Plus Logo",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 4,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-viz-es",
+        "slug": "viz",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "VIZ",
+          "summary": "Herramienta de visión artificial para la delimitación de zonas de interés en Go-Sharp. Elevé la experiencia de usuario rediseñando la interfaz de trazado de polígonos y optimizando la transmisión simultánea de flujos de video en tiempo real.",
+          "url": "https://www.go-sharp.ai/solutions/viz-computer-vision",
+          "image_url": "/media/viz.svg",
+          "image_alt": "Logo de VIZ",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 5,
+          "featured": true
+        }
+      },
+      {
+        "id": "proj-viz-en",
+        "slug": "viz",
+        "locale": "en",
+        "translationOf": "proj-viz-es",
+        "status": "published",
+        "data": {
+          "title": "VIZ",
+          "summary": "Computer vision tool for defining zones of interest at Go-Sharp. Enhanced the user experience by redesigning the interactive zone-mapping workflow and optimizing simultaneous real-time video streaming performance.",
+          "url": "https://www.go-sharp.ai/solutions/viz-computer-vision",
+          "image_url": "/media/viz.svg",
+          "image_alt": "VIZ Logo",
+          "technologies": [
+            { "name": "Angular" },
+            { "name": "HTML" },
+            { "name": "CSS" },
+            { "name": "TypeScript" },
+            { "name": "Django" },
+            { "name": "Python" },
+            { "name": "PostgreSQL" }
+          ],
+          "sort_order": 5,
+          "featured": true
+        }
+      }
+    ],
+    "posts": [
+      {
+        "id": "post-bienvenido-es",
+        "slug": "primer-apunte",
+        "locale": "es",
+        "status": "published",
+        "data": {
+          "title": "Primer apunte: un estante abierto",
+          "excerpt": "Un lugar sin una sola etiqueta para leer con calma, cuestionar ideas y guardar lo que vale la pena pensar.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "es-b1",
+              "style": "normal",
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "es-s1",
+                  "text": "Este espacio no tiene un tema único. Es un estante abierto donde iré dejando ensayos, notas sueltas y preguntas que me rondan la cabeza."
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "es-b2",
+              "style": "normal",
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "es-s2",
+                  "text": "Si llegaste por curiosidad, quédate un rato: nunca sabes qué lectura te puede sorprender hoy."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-bienvenido-en",
+        "slug": "first-note",
+        "locale": "en",
+        "translationOf": "post-bienvenido-es",
+        "status": "published",
+        "data": {
+          "title": "First note: an open shelf",
+          "excerpt": "A space without a single label to read slowly, question assumptions, and keep ideas worth thinking about.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "en-b1",
+              "style": "normal",
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "en-s1",
+                  "text": "This space has no single topic. It is an open shelf where I will leave essays, stray notes, and questions that keep pulling at my curiosity."
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "en-b2",
+              "style": "normal",
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "en-s2",
+                  "text": "If you wandered in out of curiosity, stay a while — you never know what might be worth reading today."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
