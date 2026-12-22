@@ -5,7 +5,8 @@ export default {
 		extend: {
 			fontFamily: {
 				// Matches the fonts loaded in Layout.astro
-				sans: ['Host Grotesk', 'GeneralSans', 'sans-serif'],
+				sans: ['Instrument Sans', 'system-ui', 'sans-serif'],
+				display: ['Geist', 'Instrument Sans', 'system-ui', 'sans-serif'],
 			},
 			colors: {
 				// Custom monochrome palette from the design

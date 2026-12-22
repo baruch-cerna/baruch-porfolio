@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Host Grotesk', 'GeneralSans', sans-serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Geist', 'Instrument Sans', system-ui, -apple-system, sans-serif;
 
   /* Custom Monochrome Palette */
   --color-mono-50: #ffffff;
@@ -29,4 +30,15 @@
 
   --animate-glitch: glitch 2s steps(100) infinite;
   --animate-blink: blink 1s step-end infinite;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
 }
