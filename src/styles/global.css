@@ -3,6 +3,8 @@
 @theme {
   --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
   --font-display: 'Geist', 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --tracking-tight: -0.005em;
+  --leading-relaxed: 1.48;
 
   /* Custom Monochrome Palette */
   --color-mono-50: #ffffff;
@@ -33,6 +35,10 @@
 }
 
 @layer base {
+  body {
+    line-height: 1.48;
+  }
+
   h1,
   h2,
   h3,
@@ -40,5 +46,6 @@
   h5,
   h6 {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 }
